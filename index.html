@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายรับ-รายจ่าย | จัดการการเงินส่วนบุคคล</title>
+  <meta name="description" content="แอปบันทึกรายรับ-รายจ่ายส่วนบุคคล พร้อมสรุปภาพรวม กราฟแยกหมวดหมู่ ตั้งงบประมาณ และส่งออกข้อมูล CSV" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M23 11V8a1 1 0 0 0-1-1H9a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M7 9v14a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('thai_expense_theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="min-h-screen antialiased pb-24 sm:pb-12">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]" style="background-color: color-mix(in srgb, var(--background) 92%, transparent); backdrop-filter: blur(10px);">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-3.5 pb-0">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl tint-primary flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-semibold leading-tight tracking-tight truncate">รายรับ-รายจ่าย</h1>
+            <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] truncate">จัดการการเงินส่วนบุคคล</p>
+          </div>
+        </div>
+
+        <!-- Month Switcher + Primary Add Button -->
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <div class="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-1 py-1">
+            <button id="prev-month-btn" type="button" aria-label="เดือนก่อนหน้า"
+              class="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition-colors">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button id="current-month-label" type="button" title="คลิกเพื่อกลับไปเดือนปัจจุบัน"
+              class="px-2.5 text-xs sm:text-sm font-medium whitespace-nowrap min-w-[116px] text-center hover:text-[var(--primary)] transition-colors">
+              ธันวาคม 2569
+            </button>
+            <button id="next-month-btn" type="button" aria-label="เดือนถัดไป"
+              class="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)] transition-colors">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+                    <button id="theme-toggle-btn" type="button" aria-label="สลับโหมดสว่าง/มืด" title="สลับโหมดสว่าง/มืด"
+            class="w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--card)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0">
+            <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg id="theme-icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+
+          <button id="open-add-btn" type="button"
+            class="btn-primary hidden sm:inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            เพิ่มรายการ
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar" role="tablist" aria-label="เมนูหลัก">
+        <button type="button" role="tab" data-tab="overview" aria-selected="true"
+          class="tab-btn whitespace-nowrap py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          ภาพรวม
+        </button>
+        <button type="button" role="tab" data-tab="transactions" aria-selected="false"
+          class="tab-btn whitespace-nowrap py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+          รายการทั้งหมด
+          <span id="tab-tx-count" class="text-xs px-1.5 py-0.5 rounded-full tint-muted tabular-nums">0</span>
+        </button>
+        <button type="button" role="tab" data-tab="budgets" aria-selected="false"
+          class="tab-btn whitespace-nowrap py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          งบประมาณ
+        </button>
+        <button type="button" role="tab" data-tab="data" aria-selected="false"
+          class="tab-btn whitespace-nowrap py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          สรุป &amp; ข้อมูล
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+    <!-- OVERVIEW TAB -->
+    <section id="view-overview" class="space-y-5 fade-in">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-surface p-4 col-span-2 sm:col-span-1 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">คงเหลือสุทธิ</span>
+            <span id="kpi-balance-badge" class="text-xs px-2 py-0.5 rounded-full font-medium tint-primary">ปกติ</span>
+          </div>
+          <div>
+            <div id="kpi-balance" class="text-2xl font-bold tabular-nums tracking-tight">฿0.00</div>
+            <p id="kpi-balance-sub" class="text-xs text-[var(--muted-foreground)] mt-1">รายรับหักรายจ่ายเดือนนี้</p>
+          </div>
+        </div>
+
+        <div class="card-surface p-4 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">รายรับทั้งหมด</span>
+            <span class="w-7 h-7 rounded-lg tint-success flex items-center justify-center shrink-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            </span>
+          </div>
+          <div>
+            <div id="kpi-income" class="text-lg sm:text-xl font-bold tabular-nums text-[var(--success)]">฿0.00</div>
+            <p id="kpi-income-count" class="text-xs text-[var(--muted-foreground)] mt-1">0 รายการ</p>
+          </div>
+        </div>
+
+        <div class="card-surface p-4 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">รายจ่ายทั้งหมด</span>
+            <span class="w-7 h-7 rounded-lg tint-error flex items-center justify-center shrink-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </span>
+          </div>
+          <div>
+            <div id="kpi-expense" class="text-lg sm:text-xl font-bold tabular-nums text-[var(--error)]">฿0.00</div>
+            <p id="kpi-expense-count" class="text-xs text-[var(--muted-foreground)] mt-1">0 รายการ</p>
+          </div>
+        </div>
+
+        <div class="card-surface p-4 col-span-2 sm:col-span-1 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">อัตราการออม</span>
+            <span id="kpi-saving-diff" class="text-xs text-[var(--muted-foreground)] tabular-nums">เฉลี่ย/วัน ฿0</span>
+          </div>
+          <div>
+            <div id="kpi-saving-rate" class="text-xl font-bold tabular-nums">0%</div>
+            <div class="mt-2 h-1.5 w-full rounded-full overflow-hidden bg-[var(--content)]">
+              <div id="kpi-saving-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--primary);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- 6-Month Cashflow Chart -->
+        <div class="card-surface p-4 sm:p-5 lg:col-span-7 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold">กระแสเงินสด 6 เดือน</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">เปรียบเทียบรายรับและรายจ่ายย้อนหลัง</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background-color: var(--success);"></span>รายรับ</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background-color: var(--error);"></span>รายจ่าย</span>
+            </div>
+          </div>
+          <div id="bar-chart-wrap" class="relative w-full h-[220px] sm:h-[240px] flex-1">
+            <canvas id="cashflow-canvas" class="w-full h-full block"></canvas>
+            <div id="chart-tooltip" class="hidden pointer-events-none absolute z-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 shadow-lg text-xs whitespace-nowrap"></div>
+          </div>
+        </div>
+
+        <!-- Category Donut Chart -->
+        <div class="card-surface p-4 sm:p-5 lg:col-span-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold">สัดส่วนหมวดหมู่</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">คลิกหมวดหมู่เพื่อดูรายการ</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 text-xs">
+              <button type="button" id="donut-type-expense" class="px-2.5 py-1 rounded-md font-medium transition-colors">รายจ่าย</button>
+              <button type="button" id="donut-type-income" class="px-2.5 py-1 rounded-md font-medium transition-colors">รายรับ</button>
+            </div>
+          </div>
+          <div id="donut-container" class="flex flex-col sm:flex-row lg:flex-col items-center gap-4 flex-1 justify-center">
+            <div class="relative w-[176px] h-[176px] shrink-0">
+              <svg id="donut-svg" viewBox="0 0 180 180" class="w-full h-full -rotate-90" role="img" aria-label="กราฟโดนัทแยกตามหมวดหมู่"></svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-3">
+                <span id="donut-center-label" class="text-xs text-[var(--muted-foreground)]">รวมรายจ่าย</span>
+                <span id="donut-center-value" class="text-sm font-bold tabular-nums mt-0.5">฿0</span>
+              </div>
+            </div>
+            <div id="donut-legend" class="w-full space-y-1.5 min-w-0 max-h-[168px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions & Budget Quick Status -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card-surface p-4 sm:p-5 lg:col-span-8">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm sm:text-base font-semibold">รายการล่าสุดในเดือนนี้</h2>
+            <button type="button" data-goto-tab="transactions" class="text-xs font-medium text-[var(--primary)] hover:underline whitespace-nowrap">ดูทั้งหมด →</button>
+          </div>
+          <div id="recent-tx-list" class="divide-y divide-[var(--border)]"></div>
+        </div>
+
+        <div class="card-surface p-4 sm:p-5 lg:col-span-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm sm:text-base font-semibold">สถานะงบประมาณ</h2>
+            <button type="button" data-goto-tab="budgets" class="text-xs font-medium text-[var(--primary)] hover:underline whitespace-nowrap">ตั้งค่า →</button>
+          </div>
+          <div id="overview-budget-list" class="space-y-3.5 flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS TAB -->
+    <section id="view-transactions" class="hidden space-y-4 fade-in">
+      <!-- Filter Card -->
+      <div class="card-surface p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <!-- Search -->
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="tx-search" type="search" placeholder="ค้นหาบันทึก, หมวดหมู่ หรือช่องทางชำระ..."
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--content)] pl-9 pr-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+
+          <!-- Mobile Filter Toggle + Desktop Export -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="toggle-filters-btn" type="button" class="sm:hidden btn-secondary rounded-xl px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 flex-1 justify-center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              ตัวกรอง
+            </button>
+            <button id="export-csv-btn" type="button" class="btn-secondary rounded-xl px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              ส่งออก CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Secondary Filters (collapsible on mobile) -->
+        <div id="tx-filters-panel" class="hidden sm:flex flex-wrap items-center gap-2 pt-1">
+          <!-- Type pills -->
+          <div class="inline-flex rounded-xl border border-[var(--border)] bg-[var(--content)] p-0.5 text-xs">
+            <button type="button" data-filter-type="all" class="filter-type-btn px-3 py-1.5 rounded-lg font-medium transition-colors">ทั้งหมด</button>
+            <button type="button" data-filter-type="expense" class="filter-type-btn px-3 py-1.5 rounded-lg font-medium transition-colors">รายจ่าย</button>
+            <button type="button" data-filter-type="income" class="filter-type-btn px-3 py-1.5 rounded-lg font-medium transition-colors">รายรับ</button>
+          </div>
+
+          <select id="tx-filter-category" aria-label="กรองตามหมวดหมู่"
+            class="rounded-xl border border-[var(--border)] bg-[var(--content)] px-3 py-1.5 text-xs text-[var(--foreground)]">
+            <option value="all">ทุกหมวดหมู่</option>
+          </select>
+
+          <select id="tx-sort" aria-label="เรียงลำดับ"
+            class="rounded-xl border border-[var(--border)] bg-[var(--content)] px-3 py-1.5 text-xs text-[var(--foreground)]">
+            <option value="date_desc">วันที่: ล่าสุดก่อน</option>
+            <option value="date_asc">วันที่: เก่าสุดก่อน</option>
+            <option value="amount_desc">ยอดเงิน: มากไปน้อย</option>
+            <option value="amount_asc">ยอดเงิน: น้อยไปมาก</option>
+          </select>
+
+          <button id="tx-clear-filters" type="button" class="hidden text-xs text-[var(--primary)] hover:underline px-2 py-1">ล้างตัวกรอง</button>
+        </div>
+
+        <!-- Filter summary bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+          <span id="tx-summary-count">แสดง 0 รายการ</span>
+          <div class="flex items-center gap-3 tabular-nums">
+            <span>รับ <strong id="tx-summary-income" class="text-[var(--success)]">฿0.00</strong></span>
+            <span>จ่าย <strong id="tx-summary-expense" class="text-[var(--error)]">฿0.00</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grouped Transaction List -->
+      <div id="full-tx-list" class="space-y-3"></div>
+    </section>
+
+    <!-- BUDGETS TAB -->
+    <section id="view-budgets" class="hidden space-y-4 fade-in">
+      <!-- Total Monthly Budget Summary -->
+      <div class="card-surface p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold">ภาพรวมงบประมาณเดือนนี้</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">ตั้งเพดานการใช้จ่ายรายหมวด เพื่อควบคุมค่าใช้จ่ายให้อยู่ในแผน</p>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="text-xs text-[var(--muted-foreground)]">ใช้ไปแล้ว / งบรวม</div>
+            <div id="budget-total-text" class="text-lg font-bold tabular-nums mt-0.5">฿0 / ฿0</div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="h-2.5 w-full rounded-full overflow-hidden bg-[var(--content)]">
+            <div id="budget-total-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs mt-2 text-[var(--muted-foreground)]">
+            <span id="budget-total-status">ยังไม่ได้ตั้งงบประมาณ</span>
+            <span id="budget-total-percent" class="tabular-nums font-medium">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-category budgets -->
+      <div id="budget-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- SUMMARY & DATA TAB -->
+    <section id="view-data" class="hidden space-y-4 fade-in">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="card-surface p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">ยอดใช้จ่ายเฉลี่ยต่อวัน</div>
+          <div id="stat-daily-avg" class="text-xl font-bold tabular-nums mt-1">฿0.00</div>
+          <p id="stat-daily-sub" class="text-xs text-[var(--muted-foreground)] mt-1">คำนวณจากวันที่ผ่านมาในเดือนนี้</p>
+        </div>
+        <div class="card-surface p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">หมวดหมู่ที่ใช้จ่ายสูงสุด</div>
+          <div id="stat-top-cat" class="text-xl font-bold mt-1 truncate">-</div>
+          <p id="stat-top-cat-amt" class="text-xs text-[var(--muted-foreground)] tabular-nums mt-1">฿0.00</p>
+        </div>
+        <div class="card-surface p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">รายการทั้งหมดในระบบ</div>
+          <div id="stat-all-time-count" class="text-xl font-bold tabular-nums mt-1">0</div>
+          <p id="stat-all-time-net" class="text-xs text-[var(--muted-foreground)] tabular-nums mt-1">สุทธิสะสม ฿0.00</p>
+        </div>
+      </div>
+
+      <!-- Payment Method Breakdown -->
+      <div class="card-surface p-4 sm:p-5">
+        <h2 class="text-sm sm:text-base font-semibold mb-3">การใช้จ่ายแยกตามช่องทางชำระ (เดือนนี้)</h2>
+        <div id="payment-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Data Management -->
+      <div class="card-surface p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold">จัดการและสำรองข้อมูล</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">ข้อมูลทั้งหมดถูกบันทึกไว้อัตโนมัติในเบราว์เซอร์ของคุณ (localStorage)</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button id="data-export-csv" type="button" class="btn-secondary rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" x2="16" y1="13" y2="13"/><line x1="8" x2="16" y1="17" y2="17"/></svg>
+            ส่งออก CSV
+          </button>
+
+          <button id="data-export-json" type="button" class="btn-secondary rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            สำรอง JSON
+          </button>
+
+          <label class="btn-secondary rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            นำเข้า JSON
+            <input id="data-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <button id="data-reset-demo" type="button" class="btn-secondary rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            โหลดข้อมูลตัวอย่าง
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-[var(--muted-foreground)]">ต้องการเริ่มต้นใหม่ทั้งหมด? คุณสามารถล้างรายการทั้งหมดออกจากระบบได้</div>
+          <button id="data-clear-all" type="button"
+            class="rounded-xl px-3.5 py-2 text-xs font-medium tint-error hover:opacity-85 transition-opacity">
+            ล้างข้อมูลทั้งหมด
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Floating Action Button -->
+  <button id="mobile-fab-btn" type="button" aria-label="เพิ่มรายการใหม่"
+    class="sm:hidden fixed right-4 bottom-5 z-30 btn-primary w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+  </button>
+
+  <!-- Add / Edit Transaction Modal -->
+  <div id="tx-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+    <div class="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-2xl animate-in">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-[var(--border)] bg-[var(--card)]">
+        <h2 id="tx-modal-title" class="text-base font-semibold">เพิ่มรายการใหม่</h2>
+        <button id="close-tx-modal" type="button" aria-label="ปิดหน้าต่าง"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="tx-form" class="p-5 space-y-4" novalidate>
+        <input type="hidden" id="tx-id" />
+
+        <!-- Type Toggle -->
+        <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--content)] p-1">
+          <button type="button" id="modal-type-expense" class="py-2 rounded-lg text-sm font-medium transition-colors">รายจ่าย</button>
+          <button type="button" id="modal-type-income" class="py-2 rounded-lg text-sm font-medium transition-colors">รายรับ</button>
+        </div>
+
+        <!-- Amount Input -->
+        <div>
+          <label for="tx-amount" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">จำนวนเงิน (บาท)</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-semibold text-[var(--muted-foreground)]">฿</span>
+            <input id="tx-amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--content)] pl-9 pr-4 py-3 text-2xl font-bold tabular-nums text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-quick-amt="50" class="text-xs px-2.5 py-1 rounded-lg btn-secondary tabular-nums">+50</button>
+            <button type="button" data-quick-amt="100" class="text-xs px-2.5 py-1 rounded-lg btn-secondary tabular-nums">+100</button>
+            <button type="button" data-quick-amt="500" class="text-xs px-2.5 py-1 rounded-lg btn-secondary tabular-nums">+500</button>
+            <button type="button" data-quick-amt="1000" class="text-xs px-2.5 py-1 rounded-lg btn-secondary tabular-nums">+1,000</button>
+            <button type="button" id="quick-amt-clear" class="text-xs px-2.5 py-1 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)]">ล้างยอด</button>
+          </div>
+        </div>
+
+        <!-- Category Grid -->
+        <div>
+          <div class="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">หมวดหมู่</div>
+          <div id="modal-category-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Date & Payment -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-date" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">วันที่</label>
+            <input id="tx-date" type="date"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--content)] px-3 py-2.5 text-sm text-[var(--foreground)]" />
+          </div>
+          <div>
+            <label for="tx-payment" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">ช่องทาง</label>
+            <select id="tx-payment"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--content)] px-3 py-2.5 text-sm text-[var(--foreground)]">
+              <option value="promptpay">โอน / พร้อมเพย์</option>
+              <option value="cash">เงินสด</option>
+              <option value="credit">บัตรเครดิต</option>
+              <option value="ewallet">e-Wallet</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="tx-note" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">รายละเอียด / บันทึกช่วยจำ</label>
+          <input id="tx-note" type="text" maxlength="100" placeholder="เช่น ข้าวมันไก่, ค่ารถไฟฟ้า, เงินเดือน..."
+            class="w-full rounded-xl border border-[var(--border)] bg-[var(--content)] px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+        </div>
+
+        <!-- Error Message -->
+        <p id="tx-form-error" class="hidden text-xs text-[var(--error)] font-medium"></p>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="delete-in-modal-btn" type="button" class="hidden rounded-xl px-4 py-2.5 text-sm font-medium tint-error hover:opacity-85">ลบ</button>
+          <button id="cancel-tx-modal" type="button" class="btn-secondary flex-1 rounded-xl px-4 py-2.5 text-sm font-medium">ยกเลิก</button>
+          <button type="submit" class="btn-primary flex-1 rounded-xl px-4 py-2.5 text-sm font-medium">บันทึกรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (replaces confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-2xl space-y-4 animate-in">
+      <div>
+        <h3 id="confirm-title" class="text-base font-semibold">ยืนยันการดำเนินการ</h3>
+        <p id="confirm-desc" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="btn-secondary rounded-xl px-4 py-2 text-xs sm:text-sm font-medium">ยกเลิก</button>
+        <button id="confirm-ok-btn" type="button" class="rounded-xl px-4 py-2 text-xs sm:text-sm font-medium tint-error hover:opacity-90">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 sm:bottom-6 z-50 flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 shadow-xl text-xs sm:text-sm max-w-[92vw] animate-in">
+    <span id="toast-msg" class="truncate"></span>
+    <button id="toast-undo-btn" type="button" class="hidden text-[var(--primary)] font-semibold whitespace-nowrap hover:underline">เลิกทำ</button>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'thai_expense_tracker_v1';
+
+      const THAI_MONTHS = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
+      const THAI_MONTHS_SHORT = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+      ];
+
+      const PAYMENT_LABELS = {
+        promptpay: 'โอน / พร้อมเพย์',
+        cash: 'เงินสด',
+        credit: 'บัตรเครดิต',
+        ewallet: 'e-Wallet'
+      };
+
+      const ICONS = {
+        food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+        transport: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+        shopping: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+        bills: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+        health: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+        entertainment: '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+        education: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+        other: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+        salary: '<rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+        freelance: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+        invest: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+        bonus: '<polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" x2="12" y1="22" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>'
+      };
+
+      const CATEGORIES = {
+        expense: [
+          { id: 'food', name: 'อาหาร', fullName: 'อาหาร & เครื่องดื่ม', colorVar: '--chart-1', icon: ICONS.food },
+          { id: 'transport', name: 'เดินทาง', fullName: 'เดินทาง & น้ำมัน', colorVar: '--chart-2', icon: ICONS.transport },
+          { id: 'shopping', name: 'ช้อปปิ้ง', fullName: 'ช้อปปิ้ง & ของใช้', colorVar: '--chart-3', icon: ICONS.shopping },
+          { id: 'bills', name: 'บ้าน/บิล', fullName: 'ค่าบ้าน & บิลรายเดือน', colorVar: '--chart-4', icon: ICONS.bills },
+          { id: 'health', name: 'สุขภาพ', fullName: 'สุขภาพ & ประกัน', colorVar: '--chart-5', icon: ICONS.health },
+          { id: 'entertainment', name: 'บันเทิง', fullName: 'บันเทิง & ท่องเที่ยว', colorVar: '--chart-6', icon: ICONS.entertainment },
+          { id: 'education', name: 'การศึกษา', fullName: 'การศึกษา & พัฒนาตัวเอง', colorVar: '--primary', icon: ICONS.education },
+          { id: 'exp_other', name: 'อื่นๆ', fullName: 'รายจ่ายอื่นๆ', colorVar: '--muted-foreground', icon: ICONS.other }
+        ],
+        income: [
+          { id: 'salary', name: 'เงินเดือน', fullName: 'เงินเดือน', colorVar: '--chart-1', icon: ICONS.salary },
+          { id: 'freelance', name: 'งานเสริม', fullName: 'ฟรีแลนซ์ & งานเสริม', colorVar: '--chart-2', icon: ICONS.freelance },
+          { id: 'invest', name: 'ลงทุน', fullName: 'ปันผล & การลงทุน', colorVar: '--chart-3', icon: ICONS.invest },
+          { id: 'bonus', name: 'โบนัส', fullName: 'โบนัส & ของขวัญ', colorVar: '--chart-4', icon: ICONS.bonus },
+          { id: 'inc_other', name: 'อื่นๆ', fullName: 'รายรับอื่นๆ', colorVar: '--muted-foreground', icon: ICONS.other }
+        ]
+      };
+
+      const ALL_CATEGORIES = [...CATEGORIES.expense, ...CATEGORIES.income];
+
+      function getCategory(id) {
+        return ALL_CATEGORIES.find(c => c.id === id) || {
+          id, name: 'อื่นๆ', fullName: 'อื่นๆ', colorVar: '--muted-foreground', icon: ICONS.other
+        };
+      }
+
+      function iconSvg(path, size = 18) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+      }
+
+      function fmtMoney(n, withSymbol = true) {
+        const num = Number(n) || 0;
+        const formatted = new Intl.NumberFormat('th-TH', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(Math.abs(num));
+        if (!withSymbol) return formatted;
+        return (num < 0 ? '-' : '') + '฿' + formatted;
+      }
+
+      function fmtCompact(n) {
+        const abs = Math.abs(n);
+        if (abs >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+        if (abs >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return String(Math.round(n));
+      }
+
+      function isoDate(y, m, d) {
+        const dt = new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()));
+        const yy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getDate()).padStart(2, '0');
+        return `${yy}-${mm}-${dd}`;
+      }
+
+      function parseIso(str) {
+        const [y, m, d] = (str || '').split('-').map(Number);
+        if (!y || !m || !d) return new Date();
+        return new Date(y, m - 1, d);
+      }
+
+      function formatThaiDate(str) {
+        const d = parseIso(str);
+        const today = new Date();
+        const yesterday = new Date();
+        yesterday.setDate(today.getDate() - 1);
+        if (d.toDateString() === today.toDateString()) return `วันนี้, ${d.getDate()} ${THAI_MONTHS_SHORT[d.getMonth()]}`;
+        if (d.toDateString() === yesterday.toDateString()) return `เมื่อวาน, ${d.getDate()} ${THAI_MONTHS_SHORT[d.getMonth()]}`;
+        return `${d.getDate()} ${THAI_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear() + 543}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function uid() {
+        return 'tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function generateDemoData() {
+        const now = new Date();
+        const cy = now.getFullYear();
+        const cm = now.getMonth();
+        const cd = now.getDate();
+
+        const tx = [];
+        const add = (mOffset, day, type, category, amount, note, payment) => {
+          const clampedDay = mOffset === 0 ? Math.min(day, cd) : day;
+          tx.push({
+            id: uid(),
+            type,
+            category,
+            amount,
+            date: isoDate(cy, cm + mOffset, Math.max(1, clampedDay)),
+            note,
+            payment
+          });
+        };
+
+        // Current month
+        add(0, 1, 'income', 'salary', 42000, 'เงินเดือนประจำเดือน', 'promptpay');
+        add(0, 2, 'expense', 'bills', 9500, 'ค่าเช่าคอนโด', 'promptpay');
+        add(0, 3, 'expense', 'bills', 1840, 'ค่าไฟฟ้าและค่าน้ำ', 'promptpay');
+        add(0, 4, 'expense', 'food', 485, 'ซื้อของสดเข้าบ้าน', 'credit');
+        add(0, 6, 'expense', 'transport', 1200, 'เติมน้ำมันรถยนต์', 'credit');
+        add(0, 8, 'income', 'freelance', 6500, 'ออกแบบแบนเนอร์ลูกค้า', 'promptpay');
+        add(0, 10, 'expense', 'food', 165, 'ข้าวกลางวัน + กาแฟเย็น', 'ewallet');
+        add(0, 12, 'expense', 'shopping', 1890, 'ของใช้จำเป็นในบ้าน', 'credit');
+        add(0, 14, 'expense', 'entertainment', 419, 'ค่าสมาชิกสตรีมมิ่ง', 'credit');
+        add(0, 15, 'expense', 'health', 850, 'ซื้อวิตามินและยาสามัญ', 'cash');
+        add(0, 17, 'expense', 'food', 640, 'มื้อเย็นกับเพื่อน', 'promptpay');
+        add(0, 19, 'expense', 'transport', 320, 'บัตรรถไฟฟ้า BTS', 'ewallet');
+        add(0, 21, 'expense', 'education', 1290, 'คอร์สออนไลน์ภาษาอังกฤษ', 'credit');
+        add(0, 22, 'income', 'invest', 1450, 'เงินปันผลกองทุนรวม', 'promptpay');
+        add(0, 24, 'expense', 'food', 220, 'อาหารตามสั่งและชานม', 'cash');
+        add(0, 26, 'expense', 'shopping', 950, 'รองเท้าวิ่งลดราคา', 'ewallet');
+        add(0, 27, 'expense', 'food', 380, 'กาแฟเมล็ดคั่วบด', 'promptpay');
+
+        // Previous 5 months for rich cashflow chart
+        const monthsHist = [
+          { off: -1, sal: 42000, extra: 4200, bills: 11200, food: 6800, trans: 2100, shop: 3400, ent: 1200, health: 400 },
+          { off: -2, sal: 42000, extra: 8500, bills: 11400, food: 7200, trans: 2600, shop: 4900, ent: 1850, health: 900 },
+          { off: -3, sal: 40000, extra: 3000, bills: 10900, food: 6500, trans: 1950, shop: 2200, ent: 980, health: 1500 },
+          { off: -4, sal: 40000, extra: 5200, bills: 11100, food: 6900, trans: 2400, shop: 3800, ent: 1400, health: 0 },
+          { off: -5, sal: 40000, extra: 1800, bills: 10800, food: 6100, trans: 1800, shop: 2900, ent: 1100, health: 650 }
+        ];
+
+        for (const h of monthsHist) {
+          add(h.off, 1, 'income', 'salary', h.sal, 'เงินเดือนประจำเดือน', 'promptpay');
+          if (h.extra > 0) add(h.off, 14, 'income', 'freelance', h.extra, 'งานเสริมโปรเจกต์สั้น', 'promptpay');
+          add(h.off, 3, 'expense', 'bills', h.bills, 'ค่าคอนโดและสาธารณูปโภค', 'promptpay');
+          add(h.off, 10, 'expense', 'food', h.food, 'ค่าอาหารตลอดเดือน', 'ewallet');
+          add(h.off, 16, 'expense', 'transport', h.trans, 'ค่าน้ำมันและการเดินทาง', 'credit');
+          add(h.off, 20, 'expense', 'shopping', h.shop, 'ช้อปปิ้งของใช้ทั่วไป', 'credit');
+          add(h.off, 22, 'expense', 'entertainment', h.ent, 'ดูหนังและพักผ่อน', 'promptpay');
+          if (h.health > 0) add(h.off, 25, 'expense', 'health', h.health, 'ดูแลสุขภาพ', 'cash');
+        }
+
+        const budgets = {
+          food: 7500,
+          transport: 2800,
+          shopping: 4000,
+          bills: 12000,
+          health: 1500,
+          entertainment: 1500,
+          education: 2000,
+          exp_other: 1000
+        };
+
+        return { transactions: tx, budgets };
+      }
+
+      // State
+      const now = new Date();
+      const state = {
+        transactions: [],
+        budgets: {},
+        selectedYear: now.getFullYear(),
+        selectedMonth: now.getMonth(),
+        activeTab: 'overview',
+        donutType: 'expense',
+        filterType: 'all',
+        filterCategory: 'all',
+        searchQuery: '',
+        sortBy: 'date_desc',
+        modalType: 'expense',
+        modalCategory: 'food',
+        hoveredBarIdx: -1,
+        barLayout: [],
+        lastDeleted: null,
+        toastTimer: null,
+        confirmCallback: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.transactions)) {
+              state.transactions = parsed.transactions;
+              state.budgets = parsed.budgets || {};
+              return;
+            }
+          }
+        } catch (e) {
+          // ignore storage errors
+        }
+        const demo = generateDemoData();
+        state.transactions = demo.transactions;
+        state.budgets = demo.budgets;
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            transactions: state.transactions,
+            budgets: state.budgets
+          }));
+        } catch (e) {
+          // ignore quota errors
+        }
+      }
+
+      function getMonthTxs(year = state.selectedYear, month = state.selectedMonth) {
+        const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+        return state.transactions.filter(t => (t.date || '').startsWith(prefix));
+      }
+
+      function showToast(msg, undoData = null) {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-msg');
+        const undoBtn = document.getElementById('toast-undo-btn');
+        msgEl.textContent = msg;
+        state.lastDeleted = undoData;
+        undoBtn.classList.toggle('hidden', !undoData);
+        toast.classList.remove('hidden');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          state.lastDeleted = null;
+        }, undoData ? 5000 : 2800);
+      }
+
+      function openConfirm(title, desc, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-desc').textContent = desc;
+        state.confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        state.confirmCallback = null;
+      }
+
+      function getCssVar(name, fallback = '#888') {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+      }
+
+      // Render Header
+      function renderHeader() {
+        document.getElementById('current-month-label').textContent =
+          `${THAI_MONTHS[state.selectedMonth]} ${state.selectedYear + 543}`;
+
+        const monthTxs = getMonthTxs();
+        document.getElementById('tab-tx-count').textContent = monthTxs.length;
+        const isCurrent = state.selectedYear === now.getFullYear() && state.selectedMonth === now.getMonth();
+        document.getElementById('header-subtitle').textContent = isCurrent
+          ? `เดือนปัจจุบัน · ${monthTxs.length} รายการ`
+          : `กำลังดูข้อมูล ${THAI_MONTHS_SHORT[state.selectedMonth]} ${state.selectedYear + 543} · คลิกชื่อเดือนเพื่อกลับปัจจุบัน`;
+      }
+
+      // Render Overview
+      function renderOverview() {
+        const txs = getMonthTxs();
+        const incomeTxs = txs.filter(t => t.type === 'income');
+        const expenseTxs = txs.filter(t => t.type === 'expense');
+        const income = incomeTxs.reduce((s, t) => s + t.amount, 0);
+        const expense = expenseTxs.reduce((s, t) => s + t.amount, 0);
+        const balance = income - expense;
+
+        const balEl = document.getElementById('kpi-balance');
+        balEl.textContent = fmtMoney(balance);
+        balEl.style.color = balance < 0 ? 'var(--error)' : 'var(--foreground)';
+
+        const badge = document.getElementById('kpi-balance-badge');
+        if (income === 0 && expense === 0) {
+          badge.className = 'text-xs px-2 py-0.5 rounded-full font-medium tint-muted';
+          badge.textContent = 'ไม่มีรายการ';
+        } else if (balance >= 0) {
+          badge.className = 'text-xs px-2 py-0.5 rounded-full font-medium tint-success';
+          badge.textContent = 'เป็นบวก';
+        } else {
+          badge.className = 'text-xs px-2 py-0.5 rounded-full font-medium tint-error';
+          badge.textContent = 'เกินรายรับ';
+        }
+
+        document.getElementById('kpi-income').textContent = fmtMoney(income);
+        document.getElementById('kpi-income-count').textContent = `${incomeTxs.length} รายการ`;
+        document.getElementById('kpi-expense').textContent = fmtMoney(expense);
+        document.getElementById('kpi-expense-count').textContent = `${expenseTxs.length} รายการ`;
+
+        const savingRate = income > 0 ? ((income - expense) / income) * 100 : 0;
+        const srEl = document.getElementById('kpi-saving-rate');
+        srEl.textContent = `${savingRate.toFixed(1)}%`;
+        srEl.style.color = savingRate >= 20 ? 'var(--success)' : (savingRate < 0 ? 'var(--error)' : 'var(--foreground)');
+
+        const barEl = document.getElementById('kpi-saving-bar');
+        barEl.style.width = `${Math.max(0, Math.min(100, savingRate))}%`;
+        barEl.style.backgroundColor = savingRate >= 20 ? 'var(--success)' : (savingRate >= 10 ? 'var(--warning)' : 'var(--error)');
+
+        const daysElapsed = (state.selectedYear === now.getFullYear() && state.selectedMonth === now.getMonth())
+          ? Math.max(1, now.getDate())
+          : new Date(state.selectedYear, state.selectedMonth + 1, 0).getDate();
+        document.getElementById('kpi-saving-diff').textContent = `เฉลี่ย/วัน ฿${fmtCompact(expense / daysElapsed)}`;
+
+        // Recent list
+        const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 6);
+        const recentEl = document.getElementById('recent-tx-list');
+        if (recent.length === 0) {
+          recentEl.innerHTML = renderEmptyState('ยังไม่มีรายการในเดือนนี้', 'กดปุ่ม "เพิ่มรายการ" เพื่อเริ่มบันทึกรายรับหรือรายจ่าย');
+        } else {
+          recentEl.innerHTML = recent.map(tx => renderTxRow(tx, true)).join('');
+          bindTxRowActions(recentEl);
+        }
+
+        // Overview Budget Snapshot (top 4 used/set)
+        const budgetListEl = document.getElementById('overview-budget-list');
+        const expByCat = {};
+        expenseTxs.forEach(t => { expByCat[t.category] = (expByCat[t.category] || 0) + t.amount; });
+
+        const items = CATEGORIES.expense
+          .map(cat => ({ cat, spent: expByCat[cat.id] || 0, limit: Number(state.budgets[cat.id]) || 0 }))
+          .filter(x => x.limit > 0)
+          .sort((a, b) => (b.spent / b.limit) - (a.spent / a.limit))
+          .slice(0, 5);
+
+        if (items.length === 0) {
+          budgetListEl.innerHTML = `<div class="text-center py-6 text-xs text-[var(--muted-foreground)]">ยังไม่ได้ตั้งงบประมาณ<br><button type="button" data-goto-tab="budgets" class="mt-2 text-[var(--primary)] font-medium hover:underline">ตั้งงบประมาณเลย</button></div>`;
+          budgetListEl.querySelectorAll('[data-goto-tab]').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.gotoTab));
+          });
+        } else {
+          budgetListEl.innerHTML = items.map(({ cat, spent, limit }) => {
+            const pct = limit > 0 ? (spent / limit) * 100 : 0;
+            const color = pct >= 100 ? 'var(--error)' : (pct >= 75 ? 'var(--warning)' : 'var(--success)');
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-medium truncate">${escapeHtml(cat.name)}</span>
+                  <span class="tabular-nums text-[var(--muted-foreground)] shrink-0">
+                    <span class="font-semibold" style="color: ${pct >= 100 ? 'var(--error)' : 'var(--foreground)'};">${fmtMoney(spent, false).replace(/\.00$/, '')}</span> / ${fmtMoney(limit, false).replace(/\.00$/, '')}
+                  </span>
+                </div>
+                <div class="h-2 w-full rounded-full overflow-hidden bg-[var(--content)]">
+                  <div class="h-full rounded-full transition-all duration-300" style="width: ${Math.min(100, pct)}%; background-color: ${color};"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        renderCashflowChart();
+        renderDonutChart();
+      }
+
+      // Cashflow Canvas Chart (6 months ending at selectedMonth)
+      function getSixMonthSeries() {
+        const series = [];
+        for (let i = 5; i >= 0; i--) {
+          const dt = new Date(state.selectedYear, state.selectedMonth - i, 1);
+          const y = dt.getFullYear();
+          const m = dt.getMonth();
+          const txs = getMonthTxs(y, m);
+          const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+          const exp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+          series.push({
+            year: y,
+            month: m,
+            label: THAI_MONTHS_SHORT[m],
+            fullLabel: `${THAI_MONTHS[m]} ${y + 543}`,
+            income: inc,
+            expense: exp
+          });
+        }
+        return series;
+      }
+
+      function renderCashflowChart() {
+        const wrap = document.getElementById('bar-chart-wrap');
+        const canvas = document.getElementById('cashflow-canvas');
+        if (!wrap || !canvas || state.activeTab !== 'overview') return;
+
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (w < 40 || h < 40) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const series = getSixMonthSeries();
+        const maxVal = Math.max(1000, ...series.map(s => Math.max(s.income, s.expense)));
+        // Round max nicely
+        const magnitude = Math.pow(10, Math.floor(Math.log10(maxVal)));
+        const niceMax = Math.ceil(maxVal / (magnitude / 2)) * (magnitude / 2);
+
+        const padLeft = 46;
+        const padRight = 10;
+        const padTop = 14;
+        const padBottom = 30;
+        const plotW = w - padLeft - padRight;
+        const plotH = h - padTop - padBottom;
+
+        const colorBorder = getCssVar('--border', '#e2e8f0');
+        const colorMuted = getCssVar('--muted-foreground', '#64748b');
+        const colorFg = getCssVar('--foreground', '#0f172a');
+        const colorSuccess = getCssVar('--success', '#10b981');
+        const colorError = getCssVar('--error', '#ef4444');
+        const colorContent = getCssVar('--content', 'rgba(128,128,128,0.08)');
+
+        // Gridlines & Y labels (min 12px font!)
+        ctx.font = '12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const steps = 4;
+        for (let i = 0; i <= steps; i++) {
+          const val = (niceMax / steps) * i;
+          const y = padTop + plotH - (plotH * i) / steps;
+          ctx.strokeStyle = colorBorder;
+          ctx.lineWidth = i === 0 ? 1.2 : 0.8;
+          ctx.setLineDash(i === 0 ? [] : [3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(w - padRight, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = colorMuted;
+          ctx.fillText(fmtCompact(val), padLeft - 8, y);
+        }
+
+        const slotW = plotW / series.length;
+        const groupW = Math.min(slotW * 0.64, 48);
+        const barW = Math.max(8, (groupW - 4) / 2);
+
+        state.barLayout = [];
+
+        function drawRoundTopRect(x, y, rw, rh, r) {
+          if (rh <= 0) return;
+          const rad = Math.min(r, rw / 2, rh);
+          ctx.beginPath();
+          ctx.moveTo(x, y + rh);
+          ctx.lineTo(x, y + rad);
+          ctx.quadraticCurveTo(x, y, x + rad, y);
+          ctx.lineTo(x + rw - rad, y);
+          ctx.quadraticCurveTo(x + rw, y, x + rw, y + rad);
+          ctx.lineTo(x + rw, y + rh);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        series.forEach((s, idx) => {
+          const slotX = padLeft + idx * slotW;
+          const cx = slotX + slotW / 2;
+
+          state.barLayout.push({ x1: slotX, x2: slotX + slotW, cx, data: s, idx });
+
+          // Hover/Active highlight strip
+          const isSelectedMonth = idx === series.length - 1;
+          if (idx === state.hoveredBarIdx) {
+            ctx.fillStyle = colorContent;
+            ctx.beginPath();
+            ctx.roundRect(slotX + 3, padTop - 4, slotW - 6, plotH + 8, 8);
+            ctx.fill();
+          }
+
+          const incH = (s.income / niceMax) * plotH;
+          const expH = (s.expense / niceMax) * plotH;
+          const incX = cx - barW - 2;
+          const expX = cx + 2;
+
+          ctx.fillStyle = colorSuccess;
+          ctx.globalAlpha = state.hoveredBarIdx === -1 || state.hoveredBarIdx === idx ? (isSelectedMonth ? 1 : 0.85) : 0.4;
+          drawRoundTopRect(incX, padTop + plotH - incH, barW, incH, 5);
+
+          ctx.fillStyle = colorError;
+          ctx.globalAlpha = state.hoveredBarIdx === -1 || state.hoveredBarIdx === idx ? (isSelectedMonth ? 1 : 0.85) : 0.4;
+          drawRoundTopRect(expX, padTop + plotH - expH, barW, expH, 5);
+          ctx.globalAlpha = 1;
+
+          // X-axis label
+          ctx.font = isSelectedMonth || idx === state.hoveredBarIdx
+            ? '600 12px system-ui, -apple-system, sans-serif'
+            : '12px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = isSelectedMonth || idx === state.hoveredBarIdx ? colorFg : colorMuted;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(s.label, cx, padTop + plotH + 9);
+        });
+      }
+
+      // Donut Chart (SVG with CSS vars so theme switches immediately)
+      function renderDonutChart() {
+        const expBtn = document.getElementById('donut-type-expense');
+        const incBtn = document.getElementById('donut-type-income');
+        if (state.donutType === 'expense') {
+          expBtn.className = 'px-2.5 py-1 rounded-md font-medium bg-[var(--card)] text-[var(--foreground)] shadow-sm';
+          incBtn.className = 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        } else {
+          incBtn.className = 'px-2.5 py-1 rounded-md font-medium bg-[var(--card)] text-[var(--foreground)] shadow-sm';
+          expBtn.className = 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        }
+
+        const txs = getMonthTxs().filter(t => t.type === state.donutType);
+        const total = txs.reduce((s, t) => s + t.amount, 0);
+        const byCat = {};
+        txs.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+
+        const rows = Object.entries(byCat)
+          .map(([catId, amount]) => ({ cat: getCategory(catId), amount, pct: total > 0 ? (amount / total) * 100 : 0 }))
+          .sort((a, b) => b.amount - a.amount);
+
+        const svg = document.getElementById('donut-svg');
+        const legend = document.getElementById('donut-legend');
+        document.getElementById('donut-center-label').textContent = state.donutType === 'expense' ? 'รวมรายจ่าย' : 'รวมรายรับ';
+        document.getElementById('donut-center-value').textContent = '฿' + fmtCompact(total);
+
+        const r = 68;
+        const cx = 90, cy = 90;
+        const circ = 2 * Math.PI * r;
+
+        if (rows.length === 0 || total === 0) {
+          svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--content)" stroke-width="22" />`;
+          legend.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] text-center py-3">ยังไม่มีรายการ${state.donutType === 'expense' ? 'รายจ่าย' : 'รายรับ'}ในเดือนนี้</p>`;
+          return;
+        }
+
+        let offset = 0;
+        const segs = rows.map(row => {
+          const len = (row.amount / total) * circ;
+          const gap = rows.length > 1 ? 2.5 : 0;
+          const dash = Math.max(0.5, len - gap);
+          const html = `<circle class="donut-segment" data-cat-id="${row.cat.id}" cx="${cx}" cy="${cy}" r="${r}" fill="none"
+            stroke="var(${row.cat.colorVar})" stroke-width="22"
+            stroke-dasharray="${dash} ${circ - dash}"
+            stroke-dashoffset="${-offset}" />`;
+          offset += len;
+          return html;
+        });
+
+        svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--content)" stroke-width="22" />` + segs.join('');
+
+        legend.innerHTML = rows.map(row => `
+          <button type="button" data-cat-id="${row.cat.id}"
+            class="donut-legend-item w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--content)] transition-colors text-left text-xs">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: var(${row.cat.colorVar});"></span>
+              <span class="truncate font-medium">${escapeHtml(row.cat.name)}</span>
+            </span>
+            <span class="tabular-nums shrink-0 text-[var(--muted-foreground)]">
+              <strong class="text-[var(--foreground)]">${row.pct.toFixed(0)}%</strong> · ${fmtMoney(row.amount, false).replace(/\.00$/, '')}
+            </span>
+          </button>
+        `).join('');
+
+        const highlightCat = (catId) => {
+          svg.querySelectorAll('.donut-segment').forEach(el => {
+            const match = !catId || el.dataset.catId === catId;
+            el.style.opacity = match ? '1' : '0.32';
+            el.style.strokeWidth = catId && el.dataset.catId === catId ? '26' : '22';
+          });
+          if (catId) {
+            const found = rows.find(x => x.cat.id === catId);
+            if (found) {
+              document.getElementById('donut-center-label').textContent = found.cat.name;
+              document.getElementById('donut-center-value').textContent = '฿' + fmtCompact(found.amount);
+            }
+          } else {
+            document.getElementById('donut-center-label').textContent = state.donutType === 'expense' ? 'รวมรายจ่าย' : 'รวมรายรับ';
+            document.getElementById('donut-center-value').textContent = '฿' + fmtCompact(total);
+          }
+        };
+
+        const goFilter = (catId) => {
+          state.filterType = state.donutType;
+          state.filterCategory = catId;
+          switchTab('transactions');
+        };
+
+        svg.querySelectorAll('.donut-segment').forEach(el => {
+          el.addEventListener('mouseenter', () => highlightCat(el.dataset.catId));
+          el.addEventListener('mouseleave', () => highlightCat(null));
+          el.addEventListener('click', () => goFilter(el.dataset.catId));
+        });
+        legend.querySelectorAll('.donut-legend-item').forEach(el => {
+          el.addEventListener('mouseenter', () => highlightCat(el.dataset.catId));
+          el.addEventListener('mouseleave', () => highlightCat(null));
+          el.addEventListener('click', () => goFilter(el.dataset.catId));
+        });
+      }
+
+      // Reusable Transaction Row
+      function renderTxRow(tx, compact = false) {
+        const cat = getCategory(tx.category);
+        const isInc = tx.type === 'income';
+        const iconStyle = `background-color: color-mix(in srgb, var(${cat.colorVar}) 14%, transparent); color: var(${cat.colorVar});`;
+        const title = tx.note && tx.note.trim() ? tx.note.trim() : cat.fullName;
+        const meta = compact
+          ? `${cat.name} · ${formatThaiDate(tx.date)}`
+          : `${cat.name} · ${PAYMENT_LABELS[tx.payment] || tx.payment}`;
+
+        return `
+          <div class="group flex items-center justify-between gap-3 py-3 ${compact ? '' : 'px-4'} hover:bg-[var(--content)] transition-colors rounded-xl" data-tx-row="${tx.id}">
+            <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" data-edit-id="${tx.id}">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="${iconStyle}">
+                ${iconSvg(cat.icon, 18)}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium truncate">${escapeHtml(title)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(meta)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right tabular-nums">
+                <div class="text-sm font-semibold ${isInc ? 'text-[var(--success)]' : 'text-[var(--foreground)]'}">
+                  ${isInc ? '+' : '-'}${fmtMoney(tx.amount)}
+                </div>
+              </div>
+              <div class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button type="button" data-edit-id="${tx.id}" aria-label="แก้ไขรายการ"
+                  class="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                </button>
+                <button type="button" data-delete-id="${tx.id}" aria-label="ลบรายการ"
+                  class="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--card)]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindTxRowActions(container) {
+        container.querySelectorAll('[data-edit-id]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const tx = state.transactions.find(t => t.id === el.dataset.editId);
+            if (tx) openTxModal(tx);
+          });
+        });
+        container.querySelectorAll('[data-delete-id]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteTransaction(el.dataset.deleteId);
+          });
+        });
+      }
+
+      function renderEmptyState(title, desc) {
+        return `
+          <div class="py-10 px-4 text-center">
+            <div class="w-12 h-12 rounded-2xl tint-muted mx-auto flex items-center justify-center mb-3">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h4"/></svg>
+            </div>
+            <p class="text-sm font-medium">${escapeHtml(title)}</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">${escapeHtml(desc)}</p>
+          </div>
+        `;
+      }
+
+      // Render Transactions Tab
+      function getFilteredMonthTxs() {
+        let list = getMonthTxs();
+        if (state.filterType !== 'all') {
+          list = list.filter(t => t.type === state.filterType);
+        }
+        if (state.filterCategory !== 'all') {
+          list = list.filter(t => t.category === state.filterCategory);
+        }
+        const q = state.searchQuery.trim().toLowerCase();
+        if (q) {
+          list = list.filter(t => {
+            const cat = getCategory(t.category);
+            const pay = PAYMENT_LABELS[t.payment] || '';
+            return (t.note || '').toLowerCase().includes(q)
+              || cat.name.toLowerCase().includes(q)
+              || cat.fullName.toLowerCase().includes(q)
+              || pay.toLowerCase().includes(q)
+              || String(t.amount).includes(q);
+          });
+        }
+
+        switch (state.sortBy) {
+          case 'date_asc': list.sort((a, b) => a.date.localeCompare(b.date)); break;
+          case 'amount_desc': list.sort((a, b) => b.amount - a.amount); break;
+          case 'amount_asc': list.sort((a, b) => a.amount - b.amount); break;
+          default: list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+        }
+        return list;
+      }
+
+      function populateCategoryFilter() {
+        const sel = document.getElementById('tx-filter-category');
+        const current = state.filterCategory;
+        const cats = state.filterType === 'all'
+          ? ALL_CATEGORIES
+          : (CATEGORIES[state.filterType] || []);
+
+        sel.innerHTML = `<option value="all">ทุกหมวดหมู่</option>` + cats.map(c =>
+          `<option value="${c.id}">${escapeHtml(c.fullName)}</option>`
+        ).join('');
+
+        if (cats.some(c => c.id === current)) {
+          sel.value = current;
+        } else {
+          state.filterCategory = 'all';
+          sel.value = 'all';
+        }
+      }
+
+      function renderTransactionsTab() {
+        document.querySelectorAll('.filter-type-btn').forEach(btn => {
+          const active = btn.dataset.filterType === state.filterType;
+          btn.className = active
+            ? 'filter-type-btn px-3 py-1.5 rounded-lg font-medium bg-[var(--card)] text-[var(--foreground)] shadow-sm transition-colors'
+            : 'filter-type-btn px-3 py-1.5 rounded-lg font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+        });
+
+        populateCategoryFilter();
+        document.getElementById('tx-sort').value = state.sortBy;
+        document.getElementById('tx-search').value = state.searchQuery;
+
+        const hasFilters = state.filterType !== 'all' || state.filterCategory !== 'all' || state.searchQuery.trim() !== '';
+        document.getElementById('tx-clear-filters').classList.toggle('hidden', !hasFilters);
+
+        const list = getFilteredMonthTxs();
+        const inc = list.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const exp = list.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+
+        document.getElementById('tx-summary-count').textContent = `แสดง ${list.length} รายการ`;
+        document.getElementById('tx-summary-income').textContent = fmtMoney(inc);
+        document.getElementById('tx-summary-expense').textContent = fmtMoney(exp);
+
+        const container = document.getElementById('full-tx-list');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="card-surface">${renderEmptyState('ไม่พบรายการที่ตรงกับเงื่อนไข', 'ลองเปลี่ยนคำค้นหา ตัวกรอง หรือเลือกเดือนอื่น')}</div>`;
+          return;
+        }
+
+        // Group by date if sorted by date
+        if (state.sortBy === 'date_desc' || state.sortBy === 'date_asc') {
+          const groups = {};
+          list.forEach(tx => {
+            if (!groups[tx.date]) groups[tx.date] = [];
+            groups[tx.date].push(tx);
+          });
+          container.innerHTML = Object.entries(groups).map(([dateStr, items]) => {
+            const dayNet = items.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
+            return `
+              <div class="card-surface overflow-hidden">
+                <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)] bg-[var(--content)] text-xs">
+                  <span class="font-semibold">${formatThaiDate(dateStr)}</span>
+                  <span class="tabular-nums font-medium ${dayNet >= 0 ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">
+                    สุทธิ ${dayNet >= 0 ? '+' : ''}${fmtMoney(dayNet)}
+                  </span>
+                </div>
+                <div class="divide-y divide-[var(--border)]">
+                  ${items.map(t => renderTxRow(t, false)).join('')}
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          container.innerHTML = `<div class="card-surface divide-y divide-[var(--border)]">${list.map(t => renderTxRow(t, false)).join('')}</div>`;
+        }
+
+        bindTxRowActions(container);
+      }
+
+      // Render Budgets Tab
+      function renderBudgetsTab() {
+        const expTxs = getMonthTxs().filter(t => t.type === 'expense');
+        const expByCat = {};
+        expTxs.forEach(t => { expByCat[t.category] = (expByCat[t.category] || 0) + t.amount; });
+
+        const totalBudget = CATEGORIES.expense.reduce((s, c) => s + (Number(state.budgets[c.id]) || 0), 0);
+        const totalSpent = expTxs.reduce((s, t) => s + t.amount, 0);
+        const totalPct = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
+
+        document.getElementById('budget-total-text').textContent = `฿${fmtMoney(totalSpent, false).replace(/\.00$/, '')} / ฿${fmtMoney(totalBudget, false).replace(/\.00$/, '')}`;
+        document.getElementById('budget-total-percent').textContent = `${totalPct.toFixed(0)}%`;
+        const totalBar = document.getElementById('budget-total-bar');
+        totalBar.style.width = `${Math.min(100, totalPct)}%`;
+        totalBar.style.backgroundColor = totalPct >= 100 ? 'var(--error)' : (totalPct >= 75 ? 'var(--warning)' : 'var(--success)');
+
+        const statusEl = document.getElementById('budget-total-status');
+        if (totalBudget === 0) {
+          statusEl.textContent = 'ยังไม่ได้กำหนดงบประมาณรายหมวด';
+        } else if (totalSpent > totalBudget) {
+          statusEl.textContent = `ใช้เกินงบรวมไป ${fmtMoney(totalSpent - totalBudget)}`;
+          statusEl.style.color = 'var(--error)';
+        } else {
+          statusEl.textContent = `คงเหลืองบรวม ${fmtMoney(totalBudget - totalSpent)}`;
+          statusEl.style.color = 'var(--muted-foreground)';
+        }
+
+        const grid = document.getElementById('budget-grid');
+        grid.innerHTML = CATEGORIES.expense.map(cat => {
+          const spent = expByCat[cat.id] || 0;
+          const limit = Number(state.budgets[cat.id]) || 0;
+          const pct = limit > 0 ? (spent / limit) * 100 : 0;
+          const barColor = pct >= 100 ? 'var(--error)' : (pct >= 75 ? 'var(--warning)' : 'var(--success)');
+          const statusText = limit === 0
+            ? 'ยังไม่ตั้งงบ'
+            : (spent > limit ? `เกินงบ ${fmtMoney(spent - limit, false)}` : `เหลือ ${fmtMoney(limit - spent, false)}`);
+
+          return `
+            <div class="card-surface p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                    style="background-color: color-mix(in srgb, var(${cat.colorVar}) 14%, transparent); color: var(${cat.colorVar});">
+                    ${iconSvg(cat.icon, 17)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold truncate">${escapeHtml(cat.fullName)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] tabular-nums">ใช้ไป ${fmtMoney(spent)}</div>
+                  </div>
+                </div>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${limit === 0 ? 'tint-muted' : (pct >= 100 ? 'tint-error' : (pct >= 75 ? 'tint-warning' : 'tint-success'))}">
+                  ${limit === 0 ? '-' : `${pct.toFixed(0)}%`}
+                </span>
+              </div>
+
+              <div class="h-2 w-full rounded-full overflow-hidden bg-[var(--content)]">
+                <div class="h-full rounded-full transition-all duration-300" style="width: ${limit > 0 ? Math.min(100, pct) : 0}%; background-color: ${barColor};"></div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <span class="text-xs ${limit > 0 && spent > limit ? 'text-[var(--error)] font-medium' : 'text-[var(--muted-foreground)]'}">${statusText}</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="text-xs text-[var(--muted-foreground)]" for="budget-input-${cat.id}">งบ ฿</label>
+                  <input id="budget-input-${cat.id}" data-budget-cat="${cat.id}" type="number" min="0" step="100" value="${limit || ''}" placeholder="0"
+                    class="w-24 rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1 text-right text-xs font-medium tabular-nums text-[var(--foreground)]" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-budget-cat]').forEach(input => {
+          input.addEventListener('change', () => {
+            const catId = input.dataset.budgetCat;
+            const val = Math.max(0, Number(input.value) || 0);
+            state.budgets[catId] = val;
+            saveState();
+            renderBudgetsTab();
+            showToast(`บันทึกงบประมาณ "${getCategory(catId).name}" เรียบร้อย`);
+          });
+        });
+      }
+
+      // Render Summary & Data Tab
+      function renderDataTab() {
+        const monthTxs = getMonthTxs();
+        const expTxs = monthTxs.filter(t => t.type === 'expense');
+        const totalExp = expTxs.reduce((s, t) => s + t.amount, 0);
+
+        const isCurrent = state.selectedYear === now.getFullYear() && state.selectedMonth === now.getMonth();
+        const daysElapsed = isCurrent
+          ? Math.max(1, now.getDate())
+          : new Date(state.selectedYear, state.selectedMonth + 1, 0).getDate();
+
+        document.getElementById('stat-daily-avg').textContent = fmtMoney(totalExp / daysElapsed);
+        document.getElementById('stat-daily-sub').textContent = `เฉลี่ยจาก ${daysElapsed} วันใน${THAI_MONTHS[state.selectedMonth]}`;
+
+        const expByCat = {};
+        expTxs.forEach(t => { expByCat[t.category] = (expByCat[t.category] || 0) + t.amount; });
+        const top = Object.entries(expByCat).sort((a, b) => b[1] - a[1])[0];
+        if (top) {
+          document.getElementById('stat-top-cat').textContent = getCategory(top[0]).fullName;
+          document.getElementById('stat-top-cat-amt').textContent = `${fmtMoney(top[1])} (${totalExp > 0 ? ((top[1] / totalExp) * 100).toFixed(1) : 0}%)`;
+        } else {
+          document.getElementById('stat-top-cat').textContent = '-';
+          document.getElementById('stat-top-cat-amt').textContent = 'ยังไม่มีรายจ่ายในเดือนนี้';
+        }
+
+        const allInc = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const allExp = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        document.getElementById('stat-all-time-count').textContent = `${state.transactions.length} รายการ`;
+        document.getElementById('stat-all-time-net').textContent = `สุทธิสะสม ${fmtMoney(allInc - allExp)}`;
+
+        // Payment breakdown
+        const payTotals = {};
+        Object.keys(PAYMENT_LABELS).forEach(k => { payTotals[k] = 0; });
+        expTxs.forEach(t => { payTotals[t.payment] = (payTotals[t.payment] || 0) + t.amount; });
+
+        const payEl = document.getElementById('payment-breakdown');
+        payEl.innerHTML = Object.entries(PAYMENT_LABELS).map(([k, label]) => {
+          const amt = payTotals[k] || 0;
+          const pct = totalExp > 0 ? (amt / totalExp) * 100 : 0;
+          return `
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium">${label}</span>
+                <span class="tabular-nums text-[var(--muted-foreground)]">${pct.toFixed(0)}%</span>
+              </div>
+              <div class="text-base font-bold tabular-nums">${fmtMoney(amt)}</div>
+              <div class="h-1.5 w-full rounded-full overflow-hidden bg-[var(--card)]">
+                <div class="h-full rounded-full" style="width: ${pct}%; background-color: var(--primary);"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render current view
+      function renderAll() {
+        renderHeader();
+        if (state.activeTab === 'overview') renderOverview();
+        else if (state.activeTab === 'transactions') renderTransactionsTab();
+        else if (state.activeTab === 'budgets') renderBudgetsTab();
+        else if (state.activeTab === 'data') renderDataTab();
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('[role="tab"]').forEach(btn => {
+          btn.setAttribute('aria-selected', btn.dataset.tab === tab ? 'true' : 'false');
+        });
+        ['overview', 'transactions', 'budgets', 'data'].forEach(id => {
+          document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+        });
+        renderAll();
+        if (tab === 'overview') {
+          requestAnimationFrame(() => renderCashflowChart());
+        }
+      }
+
+      // Add / Edit Modal
+      function renderModalCategories() {
+        const expBtn = document.getElementById('modal-type-expense');
+        const incBtn = document.getElementById('modal-type-income');
+        if (state.modalType === 'expense') {
+          expBtn.className = 'py-2 rounded-lg text-sm font-semibold bg-[var(--card)] text-[var(--error)] shadow-sm';
+          incBtn.className = 'py-2 rounded-lg text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        } else {
+          incBtn.className = 'py-2 rounded-lg text-sm font-semibold bg-[var(--card)] text-[var(--success)] shadow-sm';
+          expBtn.className = 'py-2 rounded-lg text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        }
+
+        const list = CATEGORIES[state.modalType];
+        if (!list.some(c => c.id === state.modalCategory)) {
+          state.modalCategory = list[0].id;
+        }
+
+        const grid = document.getElementById('modal-category-grid');
+        grid.innerHTML = list.map(cat => {
+          const active = cat.id === state.modalCategory;
+          return `
+            <button type="button" data-modal-cat="${cat.id}"
+              class="flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs transition-all ${active ? 'border-[var(--primary)] font-semibold' : 'border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}"
+              style="${active ? `background-color: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--foreground);` : ''}">
+              <span style="color: var(${cat.colorVar});">${iconSvg(cat.icon, 18)}</span>
+              <span class="truncate max-w-full">${escapeHtml(cat.name)}</span>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-modal-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.modalCategory = btn.dataset.modalCat;
+            renderModalCategories();
+          });
+        });
+      }
+
+      function openTxModal(tx = null) {
+        const isEdit = !!tx;
+        document.getElementById('tx-modal-title').textContent = isEdit ? 'แก้ไขรายการ' : 'เพิ่มรายการใหม่';
+        document.getElementById('tx-id').value = isEdit ? tx.id : '';
+        state.modalType = isEdit ? tx.type : 'expense';
+        state.modalCategory = isEdit ? tx.category : 'food';
+
+        document.getElementById('tx-amount').value = isEdit ? tx.amount : '';
+        const defaultDate = (state.selectedYear === now.getFullYear() && state.selectedMonth === now.getMonth())
+          ? isoDate(now.getFullYear(), now.getMonth(), now.getDate())
+          : isoDate(state.selectedYear, state.selectedMonth, 1);
+        document.getElementById('tx-date').value = isEdit ? tx.date : defaultDate;
+        document.getElementById('tx-payment').value = isEdit ? (tx.payment || 'promptpay') : 'promptpay';
+        document.getElementById('tx-note').value = isEdit ? (tx.note || '') : '';
+        document.getElementById('tx-form-error').classList.add('hidden');
+        document.getElementById('delete-in-modal-btn').classList.toggle('hidden', !isEdit);
+
+        renderModalCategories();
+        document.getElementById('tx-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('tx-amount').focus(), 60);
+      }
+
+      function closeTxModal() {
+        document.getElementById('tx-modal').classList.add('hidden');
+      }
+
+      function deleteTransaction(id) {
+        const idx = state.transactions.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        const removed = state.transactions.splice(idx, 1)[0];
+        saveState();
+        renderAll();
+        showToast(`ลบรายการ "${removed.note || getCategory(removed.category).name}" แล้ว`, { tx: removed, idx });
+      }
+
+      // Export CSV (with UTF-8 BOM for Thai support in Excel)
+      function exportCsv(onlySelectedMonth = true) {
+        const list = onlySelectedMonth ? getFilteredMonthTxs() : [...state.transactions].sort((a, b) => b.date.localeCompare(a.date));
+        if (list.length === 0) {
+          showToast('ไม่มีรายการสำหรับส่งออก');
+          return;
+        }
+        const headers = ['วันที่', 'ประเภท', 'หมวดหมู่', 'รายละเอียด', 'ช่องทางชำระ', 'จำนวนเงิน (บาท)'];
+        const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = list.map(t => [
+          t.date,
+          t.type === 'income' ? 'รายรับ' : 'รายจ่าย',
+          getCategory(t.category).fullName,
+          t.note || '',
+          PAYMENT_LABELS[t.payment] || t.payment,
+          t.type === 'income' ? t.amount.toFixed(2) : (-t.amount).toFixed(2)
+        ].map(csvCell).join(','));
+
+        const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const suffix = onlySelectedMonth
+          ? `${state.selectedYear}-${String(state.selectedMonth + 1).padStart(2, '0')}`
+          : 'all';
+        a.download = `รายรับรายจ่าย_${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`ส่งออก CSV เรียบร้อย (${list.length} รายการ)`);
+      }
+
+      function exportJson() {
+        const payload = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          transactions: state.transactions,
+          budgets: state.budgets
+        }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_รายรับรายจ่าย_${isoDate(now.getFullYear(), now.getMonth(), now.getDate())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('สำรองข้อมูลไฟล์ JSON เรียบร้อย');
+      }
+
+      // Wire events
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('[role="tab"]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        document.querySelectorAll('[data-goto-tab]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.gotoTab));
+        });
+
+        // Month navigation
+        document.getElementById('prev-month-btn').addEventListener('click', () => {
+          state.selectedMonth -= 1;
+          if (state.selectedMonth < 0) { state.selectedMonth = 11; state.selectedYear -= 1; }
+          renderAll();
+        });
+        document.getElementById('next-month-btn').addEventListener('click', () => {
+          state.selectedMonth += 1;
+          if (state.selectedMonth > 11) { state.selectedMonth = 0; state.selectedYear += 1; }
+          renderAll();
+        });
+        document.getElementById('current-month-label').addEventListener('click', () => {
+          state.selectedYear = now.getFullYear();
+          state.selectedMonth = now.getMonth();
+          renderAll();
+        });
+
+        // Open/close modal
+        document.getElementById('open-add-btn').addEventListener('click', () => openTxModal(null));
+        document.getElementById('mobile-fab-btn').addEventListener('click', () => openTxModal(null));
+        document.getElementById('close-tx-modal').addEventListener('click', closeTxModal);
+        document.getElementById('cancel-tx-modal').addEventListener('click', closeTxModal);
+        document.getElementById('tx-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'tx-modal') closeTxModal();
+        });
+
+        document.getElementById('modal-type-expense').addEventListener('click', () => {
+          state.modalType = 'expense';
+          renderModalCategories();
+        });
+        document.getElementById('modal-type-income').addEventListener('click', () => {
+          state.modalType = 'income';
+          renderModalCategories();
+        });
+
+        // Quick amounts
+        document.querySelectorAll('[data-quick-amt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const input = document.getElementById('tx-amount');
+            const cur = parseFloat(input.value) || 0;
+            input.value = (cur + Number(btn.dataset.quickAmt)).toFixed(2).replace(/\.00$/, '');
+          });
+        });
+        document.getElementById('quick-amt-clear').addEventListener('click', () => {
+          document.getElementById('tx-amount').value = '';
+          document.getElementById('tx-amount').focus();
+        });
+
+        // Form submit
+        document.getElementById('tx-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('tx-form-error');
+          const id = document.getElementById('tx-id').value;
+          const amount = parseFloat(document.getElementById('tx-amount').value);
+          const date = document.getElementById('tx-date').value;
+          const payment = document.getElementById('tx-payment').value;
+          const note = document.getElementById('tx-note').value.trim();
+
+          if (!amount || amount <= 0 || !isFinite(amount)) {
+            errEl.textContent = 'กรุณากรอกจำนวนเงินที่มากกว่า 0 บาท';
+            errEl.classList.remove('hidden');
+            document.getElementById('tx-amount').focus();
+            return;
+          }
+          if (!date) {
+            errEl.textContent = 'กรุณาเลือกวันที่ทำรายการ';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (id) {
+            const idx = state.transactions.findIndex(t => t.id === id);
+            if (idx !== -1) {
+              state.transactions[idx] = { id, type: state.modalType, category: state.modalCategory, amount, date, payment, note };
+            }
+            showToast('อัปเดตรายการเรียบร้อย');
+          } else {
+            state.transactions.push({ id: uid(), type: state.modalType, category: state.modalCategory, amount, date, payment, note });
+            // Jump to the month of newly added tx so the user sees it immediately
+            const d = parseIso(date);
+            state.selectedYear = d.getFullYear();
+            state.selectedMonth = d.getMonth();
+            showToast(`บันทึก${state.modalType === 'income' ? 'รายรับ' : 'รายจ่าย'} ${fmtMoney(amount)} เรียบร้อย`);
+          }
+
+          saveState();
+          closeTxModal();
+          renderAll();
+        });
+
+        document.getElementById('delete-in-modal-btn').addEventListener('click', () => {
+          const id = document.getElementById('tx-id').value;
+          closeTxModal();
+          if (id) deleteTransaction(id);
+        });
+
+        // Donut toggle
+        document.getElementById('donut-type-expense').addEventListener('click', () => {
+          state.donutType = 'expense';
+          renderDonutChart();
+        });
+        document.getElementById('donut-type-income').addEventListener('click', () => {
+          state.donutType = 'income';
+          renderDonutChart();
+        });
+
+        // Cashflow Canvas hover tooltip
+        const canvas = document.getElementById('cashflow-canvas');
+        const tooltip = document.getElementById('chart-tooltip');
+        canvas.addEventListener('pointermove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const hit = state.barLayout.find(b => x >= b.x1 && x <= b.x2);
+          if (hit) {
+            if (state.hoveredBarIdx !== hit.idx) {
+              state.hoveredBarIdx = hit.idx;
+              renderCashflowChart();
+            }
+            const net = hit.data.income - hit.data.expense;
+            tooltip.innerHTML = `
+              <div class="font-semibold mb-1">${escapeHtml(hit.data.fullLabel)}</div>
+              <div class="flex justify-between gap-4 tabular-nums"><span class="text-[var(--muted-foreground)]">รายรับ</span><span class="text-[var(--success)] font-medium">${fmtMoney(hit.data.income)}</span></div>
+              <div class="flex justify-between gap-4 tabular-nums"><span class="text-[var(--muted-foreground)]">รายจ่าย</span><span class="text-[var(--error)] font-medium">${fmtMoney(hit.data.expense)}</span></div>
+              <div class="flex justify-between gap-4 tabular-nums border-t border-[var(--border)] mt-1 pt-1"><span class="text-[var(--muted-foreground)]">คงเหลือ</span><span class="font-semibold">${fmtMoney(net)}</span></div>
+            `;
+            tooltip.classList.remove('hidden');
+            const tipW = tooltip.offsetWidth || 160;
+            let left = hit.cx - tipW / 2;
+            left = Math.max(4, Math.min(rect.width - tipW - 4, left));
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = '4px';
+          } else if (state.hoveredBarIdx !== -1) {
+            state.hoveredBarIdx = -1;
+            tooltip.classList.add('hidden');
+            renderCashflowChart();
+          }
+        });
+        canvas.addEventListener('pointerleave', () => {
+          state.hoveredBarIdx = -1;
+          tooltip.classList.add('hidden');
+          renderCashflowChart();
+        });
+        canvas.addEventListener('click', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const hit = state.barLayout.find(b => x >= b.x1 && x <= b.x2);
+          if (hit) {
+            state.selectedYear = hit.data.year;
+            state.selectedMonth = hit.data.month;
+            state.hoveredBarIdx = -1;
+            tooltip.classList.add('hidden');
+            renderAll();
+          }
+        });
+
+        // Transactions filters
+        document.getElementById('tx-search').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderTransactionsTab();
+        });
+        document.getElementById('toggle-filters-btn').addEventListener('click', () => {
+          const panel = document.getElementById('tx-filters-panel');
+          panel.classList.toggle('hidden');
+          panel.classList.toggle('flex');
+        });
+        document.querySelectorAll('.filter-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.filterType = btn.dataset.filterType;
+            state.filterCategory = 'all';
+            renderTransactionsTab();
+          });
+        });
+        document.getElementById('tx-filter-category').addEventListener('change', (e) => {
+          state.filterCategory = e.target.value;
+          renderTransactionsTab();
+        });
+        document.getElementById('tx-sort').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderTransactionsTab();
+        });
+        document.getElementById('tx-clear-filters').addEventListener('click', () => {
+          state.filterType = 'all';
+          state.filterCategory = 'all';
+          state.searchQuery = '';
+          renderTransactionsTab();
+        });
+
+        // Exports & Data Management
+        document.getElementById('export-csv-btn').addEventListener('click', () => exportCsv(true));
+        document.getElementById('data-export-csv').addEventListener('click', () => exportCsv(false));
+        document.getElementById('data-export-json').addEventListener('click', exportJson);
+
+        document.getElementById('data-import-json').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!Array.isArray(parsed.transactions)) throw new Error('invalid');
+              state.transactions = parsed.transactions;
+              if (parsed.budgets && typeof parsed.budgets === 'object') {
+                state.budgets = parsed.budgets;
+              }
+              saveState();
+              renderAll();
+              showToast(`นำเข้าข้อมูลสำเร็จ (${state.transactions.length} รายการ)`);
+            } catch (err) {
+              showToast('ไฟล์ JSON ไม่ถูกต้อง ไม่สามารถนำเข้าได้');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file, 'utf-8');
+        });
+
+        document.getElementById('data-reset-demo').addEventListener('click', () => {
+          openConfirm(
+            'โหลดข้อมูลตัวอย่าง',
+            'ข้อมูลปัจจุบันทั้งหมดจะถูกแทนที่ด้วยชุดข้อมูลตัวอย่างย้อนหลัง 6 เดือน',
+            () => {
+              const demo = generateDemoData();
+              state.transactions = demo.transactions;
+              state.budgets = demo.budgets;
+              saveState();
+              renderAll();
+              showToast('โหลดข้อมูลตัวอย่างเรียบร้อยแล้ว');
+            }
+          );
+        });
+
+        document.getElementById('data-clear-all').addEventListener('click', () => {
+          openConfirm(
+            'ล้างข้อมูลทั้งหมด',
+            'รายการและงบประมาณทั้งหมดจะถูกลบออกจากเบราว์เซอร์นี้อย่างถาวร',
+            () => {
+              state.transactions = [];
+              state.budgets = {};
+              saveState();
+              renderAll();
+              showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+            }
+          );
+        });
+
+        // Confirm modal
+        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'confirm-modal') closeConfirm();
+        });
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          const cb = state.confirmCallback;
+          closeConfirm();
+          if (cb) cb();
+        });
+
+        // Undo delete
+        document.getElementById('toast-undo-btn').addEventListener('click', () => {
+          if (state.lastDeleted) {
+            state.transactions.splice(state.lastDeleted.idx, 0, state.lastDeleted.tx);
+            saveState();
+            renderAll();
+            document.getElementById('toast').classList.add('hidden');
+            state.lastDeleted = null;
+          }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeTxModal();
+            closeConfirm();
+          }
+        });
+
+        // Live theme sync & resize
+        window.addEventListener('themechange', () => {
+          renderCashflowChart();
+        });
+
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(() => {
+            if (state.activeTab === 'overview') renderCashflowChart();
+          });
+          ro.observe(document.getElementById('bar-chart-wrap'));
+        } else {
+          window.addEventListener('resize', () => {
+            if (state.activeTab === 'overview') renderCashflowChart();
+          });
+        }
+        // Theme toggle
+        const syncThemeIcons = () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          const isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
+          document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
+        };
+        syncThemeIcons();
+        document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          const isDark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const next = isDark ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('thai_expense_theme', next); } catch (e) {}
+          syncThemeIcons();
+          window.dispatchEvent(new Event('themechange'));
+        });
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          if (!document.documentElement.getAttribute('data-theme')) {
+            syncThemeIcons();
+            window.dispatchEvent(new Event('themechange'));
+          }
+        });
+      }
+
+      // Initialize
+      loadState();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
